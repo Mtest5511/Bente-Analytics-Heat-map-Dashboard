@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Bente Analytics — Police Command System</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <script src="data.js"></script>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══ -->
+<aside id="sidebar">
+  <div class="sb-logo">B</div>
+  <div class="sb-icon active" id="sbi-command"      onclick="showPage('command')">
+    <svg width="16" height="16" viewBox="0 0 18 18" fill="none"><rect x="2" y="2" width="6" height="6" rx="1" fill="currentColor"/><rect x="10" y="2" width="6" height="6" rx="1" fill="currentColor" opacity=".5"/><rect x="2" y="10" width="6" height="6" rx="1" fill="currentColor" opacity=".5"/><rect x="10" y="10" width="6" height="6" rx="1" fill="currentColor"/></svg>
+    <span class="sb-tooltip">Command Center</span>
+  </div>
+  <div class="sb-icon" id="sbi-heatmap" onclick="showPage('heatmap')">
+    <svg width="16" height="16" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="3" fill="currentColor"/><circle cx="9" cy="9" r="6" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".5"/><circle cx="9" cy="9" r="8.5" fill="none" stroke="currentColor" stroke-width="1" opacity=".25"/></svg>
+    <span class="sb-tooltip">Live Heatmap</span>
+  </div>
+  <div class="sb-icon" id="sbi-watchlist" onclick="showPage('watchlist')">
+    <svg width="16" height="16" viewBox="0 0 18 18" fill="none"><path d="M9 2L10.8 6.5L16 7L12 10.5L13.1 16L9 13.5L4.9 16L6 10.5L2 7L7.2 6.5L9 2Z" fill="currentColor"/></svg>
+    <span class="sb-tooltip">Priority Watch List</span>
+  </div>
+  <div class="sb-icon" id="sbi-trends" onclick="showPage('trends')">
+    <svg width="16" height="16" viewBox="0 0 18 18" fill="none"><polyline points="2,14 6,8 10,10 14,4 16,6" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>
+    <span class="sb-tooltip">Trends &amp; Forecast</span>
+  </div>
+  <div class="sb-sep"></div>
+  <div class="sb-icon" id="sbi-investigation" onclick="showPage('investigation')">
+    <svg width="16" height="16" viewBox="0 0 18 18" fill="none"><circle cx="8" cy="8" r="5" stroke="currentColor" stroke-width="1.8"/><line x1="12" y1="12" x2="16" y2="16" stroke="currentColor" stroke-width="1.8"/></svg>
+    <span class="sb-tooltip">Investigation</span>
+  </div>
+  <div class="sb-bottom">
+    <div class="sb-icon">
+      <svg width="16" height="16" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M9 1v2M9 15v2M1 9h2M15 9h2" stroke="currentColor" stroke-width="1.2"/></svg>
+      <span class="sb-tooltip">Settings</span>
+    </div>
+  </div>
+</aside>
+
+<!-- ══ TOP DISPATCH BAR ══ -->
+<header id="topnav">
+  <!-- Agency brand -->
+  <div class="nav-brand" onclick="showPage('command')">
+    <div class="brand-shield">🛡</div>
+    <div>
+      <div class="nav-title">BENTE ANALYTICS</div>
+      <div class="nav-sub">PUBLIC SAFETY COMMAND SYSTEM</div>
+    </div>
+  </div>
+
+  <!-- Dispatch stats — like CALLS: 147 | UNITS: 31 -->
+  <div class="dispatch-stats">
+    <div class="ds-stat">
+      <span class="ds-stat-label">CALLS:</span>
+      <span class="ds-stat-val critical" id="ds-calls">—</span>
+    </div>
+    <div class="ds-stat">
+      <span class="ds-stat-label">CRITICAL:</span>
+      <span class="ds-stat-val critical" id="ds-critical">—</span>
+    </div>
+    <div class="ds-stat">
+      <span class="ds-stat-label">VENUES:</span>
+      <span class="ds-stat-val warn" id="ds-venues">300</span>
+    </div>
+    <div class="ds-stat">
+      <span class="ds-stat-label">ZONES:</span>
+      <span class="ds-stat-val" id="ds-zones">10</span>
+    </div>
+    <div class="ds-stat">
+      <span class="ds-stat-label">STATUS:</span>
+      <span class="ds-stat-val ok">ACTIVE</span>
+    </div>
+  </div>
+
+  <!-- Nav tabs -->
+  <nav class="nav-tabs">
+    <button class="nav-tab active" id="nt-command"        onclick="showPage('command')">⬛ COMMAND CENTER</button>
+    <button class="nav-tab"        id="nt-heatmap"        onclick="showPage('heatmap')">◉ LIVE HEATMAP</button>
+    <button class="nav-tab"        id="nt-watchlist"      onclick="showPage('watchlist')">★ WATCH LIST</button>
+    <button class="nav-tab"        id="nt-trends"         onclick="showPage('trends')">▲ TRENDS &amp; FORECAST</button>
+    <button class="nav-tab inv-tab" id="nt-investigation" onclick="showPage('investigation')">⊘ INVESTIGATION</button>
+  </nav>
+
+  <!-- Right -->
+  <div class="nav-right">
+    <div id="alert-ticker" class="alert-ticker"></div>
+    <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+    <div class="nav-clock" id="nav-clock">00:00:00</div>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- ══════════════════════════════════════════════════════════
+     PAGE 1 — COMMAND CENTER
+══════════════════════════════════════════════════════════ -->
+<section id="page-command" class="page std-page active">
+
+  <!-- Operational status banner -->
+  <div class="op-banner">
+    <div class="op-banner-left">
+      <div class="op-banner-label">OPERATIONAL STATUS</div>
+      <div id="op-status-text" class="op-status-text">LOADING…</div>
+    </div>
+    <div class="op-banner-right">
+      <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
+        <select class="ctrl" id="cmd-zone" onchange="renderCommand()"><option value="">All Patrol Zones</option></select>
+        <select class="ctrl" id="cmd-flag" onchange="renderCommand()">
+          <option value="">All Risk Levels</option>
+          <option value="CRITICAL">🔴 Critical</option>
+          <option value="HIGH">🟠 High</option>
+          <option value="ELEVATED">🟡 Elevated</option>
+          <option value="NORMAL">🟢 Normal</option>
+        </select>
+        <select class="ctrl" id="cmd-hrange" onchange="renderCommand()">
+          <option value="">All Hours</option>
+          <option value="morning">☀ Morning (6–12)</option>
+          <option value="afternoon">🌤 Afternoon (12–18)</option>
+          <option value="evening">🌆 Evening (18–24)</option>
+          <option value="late">🌙 Late Night (0–6)</option>
+        </select>
+        <button class="btn-ghost" onclick="resetCommand()">↺ Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-row" id="cmd-kpi-row">
+    <div class="kpi kpi-critical">
+      <div class="kpi-pulse"></div>
+      <div class="kpi-ico">🚨</div>
+      <div class="kpi-body">
+        <div class="kpi-lbl">IMMEDIATE RESPONSE</div>
+        <div class="kpi-val" id="kpi-critical">—</div>
+        <div class="kpi-action-tag" style="color:#ff4040;">DEPLOY NOW · Density ≥85</div>
+      </div>
+    </div>
+    <div class="kpi kpi-high">
+      <div class="kpi-ico">⚠</div>
+      <div class="kpi-body">
+        <div class="kpi-lbl">MONITOR CLOSELY</div>
+        <div class="kpi-val" id="kpi-high">—</div>
+        <div class="kpi-action-tag" style="color:#ff7b00;">HEIGHTENED PATROL · Density ≥70</div>
+      </div>
+    </div>
+    <div class="kpi kpi-amber">
+      <div class="kpi-ico">👁</div>
+      <div class="kpi-body">
+        <div class="kpi-lbl">ACTIVE VENUES</div>
+        <div class="kpi-val" id="kpi-venues">—</div>
+        <div class="kpi-action-tag" style="color:#f5c518;" id="kpi-venues-sub">monitored locations</div>
+      </div>
+    </div>
+    <div class="kpi kpi-cyan">
+      <div class="kpi-ico">🕐</div>
+      <div class="kpi-body">
+        <div class="kpi-lbl">NEXT PEAK HOUR</div>
+        <div class="kpi-val" id="kpi-peak">—</div>
+        <div class="kpi-action-tag" style="color:#4ab5ff;" id="kpi-peak-sub">prepare resources</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main 3-column layout -->
+  <div class="cmd-main-grid">
+
+    <!-- Col 1: Crowd density chart -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="ptdot" style="background:#4ab5ff;"></div>
+          CROWD DENSITY TIMELINE
+          <span class="panel-badge">24H AVG</span>
+        </div>
+        <span style="font-family:var(--mono);font-size:9px;color:var(--t3);">Red line = critical threshold (85)</span>
+      </div>
+      <div class="panel-body-inner">
+        <div style="height:175px;position:relative;"><canvas id="ch-density-time"></canvas></div>
+        <div id="density-guidance"></div>
+      </div>
+    </div>
+
+    <!-- Col 2: Live incident feed -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="ptdot" style="background:#e82020;"></div>
+          LIVE INCIDENT FEED
+          <span class="panel-badge panel-badge-red">ACTIVE</span>
+        </div>
+        <span class="panel-action" onclick="showPage('watchlist')">Full List →</span>
+      </div>
+      <div class="panel-body-inner" style="max-height:310px;overflow-y:auto;padding:8px;">
+        <div id="cmd-incident-feed"></div>
+      </div>
+    </div>
+
+    <!-- Col 3: Zone status -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="ptdot" style="background:#f5c518;"></div>
+          PATROL ZONE STATUS
+        </div>
+      </div>
+      <div class="panel-body-inner">
+        <div id="cmd-zone-status"></div>
+        <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(100,160,255,.1);">
+          <div style="font-family:var(--mono);font-size:8px;color:var(--t3);margin-bottom:6px;letter-spacing:.08em;text-transform:uppercase;">RISK DISTRIBUTION</div>
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div style="width:88px;height:88px;position:relative;flex-shrink:0;"><canvas id="ch-risk-donut"></canvas></div>
+            <div id="risk-donut-stats" style="flex:1;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom row: 3 panels -->
+  <div class="g3">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="ptdot" style="background:#e82020;"></div>RECOMMENDED OFFICER ACTIONS</div>
+      </div>
+      <div class="panel-body-inner"><div id="cmd-action-cards"></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="ptdot" style="background:#9b6dff;"></div>PEAK ACTIVITY PERIODS</div>
+        <span style="font-family:var(--mono);font-size:9px;color:var(--t3);">Plan deployments</span>
+      </div>
+      <div class="panel-body-inner"><div id="cmd-peak-periods"></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="ptdot" style="background:#f5c518;"></div>RISK SCORING GUIDE</div>
+      </div>
+      <div class="panel-body-inner"><div id="cmd-risk-guide"></div></div>
+    </div>
+  </div>
+
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     PAGE 2 — LIVE HEATMAP
+══════════════════════════════════════════════════════════ -->
+<section id="page-heatmap" class="page">
+  <div class="hm-layout">
+    <div style="position:relative;display:flex;flex-direction:column;">
+      <!-- Controls bar -->
+      <div class="hm-controls-bar">
+        <div class="hm-search-wrap">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);color:var(--t3);pointer-events:none;"><circle cx="5" cy="5" r="4" stroke="currentColor" stroke-width="1.4"/><line x1="8" y1="8" x2="11" y2="11" stroke="currentColor" stroke-width="1.4"/></svg>
+          <input class="hm-search" id="hm-search-input" placeholder="Search venue, User ID, check-in time…" oninput="handleHeatmapSearch()" autocomplete="off"/>
+          <div class="hm-search-dropdown" id="hm-search-dropdown"></div>
+        </div>
+        <div class="risk-pills">
+          <button class="risk-pill active" id="rp-ALL"      onclick="setRiskFilter('ALL')">ALL</button>
+          <button class="risk-pill"        id="rp-CRITICAL" onclick="setRiskFilter('CRITICAL')">🔴 CRITICAL</button>
+          <button class="risk-pill"        id="rp-HIGH"     onclick="setRiskFilter('HIGH')">🟠 HIGH</button>
+          <button class="risk-pill"        id="rp-ELEVATED" onclick="setRiskFilter('ELEVATED')">🟡 ELEVATED</button>
+          <button class="risk-pill"        id="rp-NORMAL"   onclick="setRiskFilter('NORMAL')">🟢 NORMAL</button>
+        </div>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:8px;">
+          <div style="font-family:var(--mono);font-size:9px;color:var(--t3);" id="hm-venue-count">— venues</div>
+          <div class="live-badge" style="padding:2px 7px;font-size:9px;"><div class="live-dot"></div>LIVE</div>
+        </div>
+      </div>
+      <!-- Map -->
+      <div style="flex:1;position:relative;">
+        <div id="map" style="width:100%;height:100%;"></div>
+        <div class="map-legend">
+          <div style="font-family:var(--mono);font-size:8px;color:var(--t3);margin-bottom:4px;letter-spacing:.07em;text-transform:uppercase;">CROWD DENSITY</div>
+          <div style="width:130px;height:5px;border-radius:3px;background:linear-gradient(90deg,#001133,#003388,#4ab5ff,#ff7b00,#e82020);"></div>
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:8px;color:var(--t3);margin-top:3px;"><span>LOW</span><span>CRITICAL</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right feed panel -->
+    <div class="right-panel">
+      <div class="rp-header">
+        <div class="panel-header" style="border-radius:0;">
+          <div class="panel-title">ACTIVE INCIDENTS FEED</div>
+          <div class="live-badge" style="font-size:8px;padding:2px 6px;"><div class="live-dot"></div><span id="rp-count">—</span></div>
+        </div>
+        <!-- Search results panel -->
+        <div id="hm-search-results-panel" style="display:none;padding:8px;border-bottom:1px solid var(--bdr);">
+          <div style="font-family:var(--mono);font-size:9px;color:var(--cyan2);letter-spacing:.06em;margin-bottom:5px;text-transform:uppercase;" id="hm-search-results-label">SEARCH RESULTS</div>
+          <div id="hm-search-results-list" style="max-height:200px;overflow-y:auto;"></div>
+          <button class="btn-ghost" style="width:100%;margin-top:5px;font-size:9px;" onclick="clearHeatmapSearch()">✕ Clear Search</button>
+        </div>
+      </div>
+      <div class="rp-feed" id="rp-feed"></div>
+    </div>
+  </div>
+
+  <!-- Bottom strip — Zone density only -->
+  <div class="hm-bottom-slim">
+    <div class="hm-bp" style="width:100%;">
+      <div class="hm-bp-title">ZONE DENSITY COMPARISON <span class="hm-bp-badge">CRITICAL + HIGH INCIDENTS</span></div>
+      <div style="height:88px;position:relative;"><canvas id="ch-zone-bar"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     PAGE 3 — PRIORITY WATCH LIST
+══════════════════════════════════════════════════════════ -->
+<section id="page-watchlist" class="page std-page">
+  <div class="pg-header">
+    <div>
+      <h1 class="pg-title">★ Priority Watch List</h1>
+      <p class="pg-sub">Venues requiring police attention NOW · Sorted by risk severity · Click any card to investigate</p>
+    </div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;">
+      <select class="ctrl" id="wl-zone" onchange="renderWatchlist()"><option value="">All Zones</option></select>
+      <select class="ctrl" id="wl-cat"  onchange="renderWatchlist()"><option value="">All Categories</option></select>
+      <select class="ctrl" id="wl-flag" onchange="renderWatchlist()">
+        <option value="">All Risk</option>
+        <option value="CRITICAL">🔴 Critical Only</option>
+        <option value="HIGH">🟠 High Only</option>
+        <option value="ELEVATED">🟡 Elevated Only</option>
+      </select>
+      <button class="btn-ghost" onclick="resetWatchlist()">↺ Reset</button>
+    </div>
+  </div>
+
+  <div class="kpi-row" id="wl-kpis"></div>
+  <div id="wl-venue-grid" class="watchlist-grid"></div>
+
+  <div class="g2" style="margin-top:12px;">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="ptdot" style="background:#e82020;"></div>RESOURCE ALLOCATION BY ZONE</div>
+        <span style="font-family:var(--mono);font-size:9px;color:var(--t3);">Officers needed per zone</span>
+      </div>
+      <div class="panel-body-inner"><div style="height:210px;position:relative;"><canvas id="ch-wl-zones"></canvas></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="ptdot" style="background:#f5c518;"></div>HIGH-RISK VENUE CATEGORIES</div>
+      </div>
+      <div class="panel-body-inner"><div style="height:210px;position:relative;"><canvas id="ch-wl-cats"></canvas></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     PAGE 4 — TRENDS & FORECAST
+══════════════════════════════════════════════════════════ -->
+<section id="page-trends" class="page std-page">
+  <div class="pg-header">
+    <div>
+      <h1 class="pg-title">▲ Trends &amp; Predictive Forecast</h1>
+      <p class="pg-sub">Peak-hour patterns · Recurring incidents · 24-hr foot traffic prediction · Deployment planning</p>
+    </div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;">
+      <select class="ctrl" id="tr-zone" onchange="renderTrends()"><option value="">All Zones</option></select>
+      <select class="ctrl" id="tr-cat"  onchange="renderTrends()"><option value="">All Categories</option></select>
+      <select class="ctrl" id="tr-wknd" onchange="renderTrends()"><option value="">All Days</option><option value="0">Weekdays Only</option><option value="1">Weekends Only</option></select>
+    </div>
+  </div>
+
+  <div class="kpi-row" id="tr-kpis"></div>
+
+  <div class="g21">
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="ptdot"></div>DAY × HOUR ACTIVITY MATRIX <span class="panel-badge">CROWD INDEX</span></div>
+        <span style="font-family:var(--mono);font-size:9px;color:var(--t3);">Darker = higher risk · Red = critical</span>
+      </div>
+      <div class="panel-body-inner"><div style="overflow-x:auto;"><table id="hm-matrix" style="border-collapse:collapse;width:100%;"></table></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title"><div class="ptdot" style="background:#4ab5ff;"></div>CROWD DENSITY BY HOUR</div>
+        <span style="font-family:var(--mono);font-size:9px;color:var(--t3);">Red = needs resources</span>
+      </div>
+      <div class="panel-body-inner"><div style="height:220px;position:relative;"><canvas id="ch-tr-hourly"></canvas></div></div>
+    </div>
+  </div>
+
+  <div class="g3">
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title"><div class="ptdot" style="background:#f5c518;"></div>WEEKDAY vs WEEKEND DENSITY</div></div>
+      <div class="panel-body-inner"><div style="height:180px;position:relative;"><canvas id="ch-tr-wknd"></canvas></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title"><div class="ptdot" style="background:#27c45a;"></div>RECURRING PEAK PERIODS</div></div>
+      <div class="panel-body-inner"><div id="tr-peak-list"></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title"><div class="ptdot" style="background:#e82020;"></div>CRITICAL EVENTS BY ZONE</div></div>
+      <div class="panel-body-inner"><div style="height:180px;position:relative;"><canvas id="ch-tr-zone"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- 24h Forecast -->
+  <div class="panel forecast-panel">
+    <div class="panel-header">
+      <div class="panel-title">
+        <div class="ptdot" style="background:#27c45a;box-shadow:0 0 8px rgba(39,196,90,.5);"></div>
+        PREDICTIVE FOOT TRAFFIC FORECAST — NEXT 24 HOURS
+        <span class="panel-badge panel-badge-green">AI MODEL</span>
+      </div>
+      <span style="font-family:var(--mono);font-size:9px;color:var(--t3);">12,000 historical check-ins · Confidence bands shown</span>
+    </div>
+    <div class="panel-body-inner">
+      <div style="height:195px;position:relative;margin-bottom:10px;"><canvas id="ch-fc-forecast"></canvas></div>
+      <div id="fc-decision-cards" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px;"></div>
+      <div id="fc-guidance-strip"></div>
+    </div>
+  </div>
+
+  <div class="g3">
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title"><div class="ptdot" style="background:#f5c518;"></div>WEEKDAY vs WEEKEND FORECAST</div></div>
+      <div class="panel-body-inner"><div style="height:170px;position:relative;"><canvas id="ch-fc-wknd"></canvas></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title"><div class="ptdot" style="background:#ff4040;"></div>EXPECTED CRITICAL INCIDENTS BY HOUR</div></div>
+      <div class="panel-body-inner"><div style="height:170px;position:relative;"><canvas id="ch-fc-risk"></canvas></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title"><div class="ptdot" style="background:#9b6dff;"></div>ZONE DEPLOYMENT FORECAST</div></div>
+      <div class="panel-body-inner"><div style="height:170px;position:relative;"><canvas id="ch-fc-zone"></canvas></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════
+     PAGE 5 — INVESTIGATION
+══════════════════════════════════════════════════════════ -->
+<section id="page-investigation" class="page std-page">
+
+  <div class="inv-header-band">
+    <div>
+      <h1 class="pg-title">⊘ Incident Investigation Console</h1>
+      <p class="pg-sub">Venue presence lookup · Who was present · Crowd conditions at time of incident · AUTHORIZED LAW ENFORCEMENT USE ONLY</p>
+    </div>
+    <div class="inv-auth-badge">🔐 SECURE — LEO ACCESS ONLY</div>
+  </div>
+
+  <!-- Search bar -->
+  <div class="inv-search-bar">
+    <div class="inv-search-group">
+      <label class="inv-label">VENUE</label>
+      <select class="ctrl inv-ctrl" id="inv-venue" style="min-width:190px;"><option value="">All Venues</option></select>
+    </div>
+    <div class="inv-search-group">
+      <label class="inv-label">PATROL ZONE</label>
+      <select class="ctrl inv-ctrl" id="inv-zone"><option value="">All Zones</option></select>
+    </div>
+    <div class="inv-search-group">
+      <label class="inv-label">DAY</label>
+      <select class="ctrl inv-ctrl" id="inv-day"><option value="">All Days</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>
+    </div>
+    <div class="inv-search-group">
+      <label class="inv-label">HOUR</label>
+      <select class="ctrl inv-ctrl" id="inv-hour"><option value="">All Hours</option></select>
+    </div>
+    <div class="inv-search-group">
+      <label class="inv-label">RISK LEVEL</label>
+      <select class="ctrl inv-ctrl" id="inv-flag">
+        <option value="">All Risk</option>
+        <option value="CRITICAL">🔴 Critical</option>
+        <option value="HIGH">🟠 High</option>
+        <option value="ELEVATED">🟡 Elevated</option>
+        <option value="NORMAL">🟢 Normal</option>
+      </select>
+    </div>
+    <div class="inv-search-group">
+      <label class="inv-label">USER ID</label>
+      <input class="ctrl inv-ctrl" id="inv-userid" placeholder="USR0595…" style="min-width:110px;background:var(--navy3);color:#fff;" />
+    </div>
+    <div style="display:flex;gap:6px;align-items:flex-end;">
+      <button class="btn-inv-run" onclick="runInvestigation()">▶ RUN INVESTIGATION</button>
+      <button class="btn-ghost" onclick="resetInvestigation()">↺ Reset</button>
+    </div>
+    <span style="margin-left:auto;font-family:var(--mono);font-size:9px;color:var(--cyan2);align-self:flex-end;" id="inv-count"></span>
+  </div>
+
+  <!-- Ready state -->
+  <div id="inv-ready">
+    <div class="inv-ready-grid">
+      <div class="inv-rcard">
+        <div class="inv-rcard-header">📍 Select Venue</div>
+        <div class="inv-rcard-icon">📍</div>
+        <div class="inv-rcard-title">Choose a Venue</div>
+        <div class="inv-rcard-text">Select a specific venue or leave blank to search all 300 monitored locations across all patrol zones.</div>
+      </div>
+      <div class="inv-rcard">
+        <div class="inv-rcard-header">🆔 Search by User ID</div>
+        <div class="inv-rcard-icon">🆔</div>
+        <div class="inv-rcard-title">User ID Lookup</div>
+        <div class="inv-rcard-text">Enter a User ID directly to retrieve all check-ins for that individual across all venues and dates.</div>
+      </div>
+      <div class="inv-rcard">
+        <div class="inv-rcard-header">📅 Time Window</div>
+        <div class="inv-rcard-icon">📅</div>
+        <div class="inv-rcard-title">Set Time Window</div>
+        <div class="inv-rcard-text">Narrow by day of week and hour to pinpoint the exact incident window for the investigation.</div>
+      </div>
+      <div class="inv-rcard">
+        <div class="inv-rcard-header">🚨 Run Investigation</div>
+        <div class="inv-rcard-icon">🚨</div>
+        <div class="inv-rcard-title">Filter by Risk Level</div>
+        <div class="inv-rcard-text">Target Critical or High-risk events for rapid incident response review and officer action planning.</div>
+      </div>
+    </div>
+    <div class="inv-legal-notice">⚠ This tool returns anonymized presence logs. Results include: User IDs · Timestamps · Crowd Density · Dwell Times · Incident Flags · Officer Action · Patrol Zone · Activity Type</div>
+    <div id="inv-noresults" style="display:none;" class="panel">
+      <div class="panel-body-inner" style="text-align:center;padding:32px;">
+        <div style="font-size:32px;margin-bottom:10px;">⊘</div>
+        <div style="font-family:var(--cond);font-size:16px;font-weight:800;margin-bottom:5px;">NO RECORDS FOUND</div>
+        <div style="font-family:var(--ui);font-size:12px;color:var(--t2);">Try removing the hour or day filter to broaden the search.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="inv-results" style="display:none;">
+    <div class="kpi-row" id="inv-kpi-row"></div>
+    <div class="sitrep-banner" id="inv-sitrep"></div>
+
+    <div style="display:grid;grid-template-columns:1.5fr 0.75fr 0.75fr;gap:10px;margin-bottom:10px;">
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title"><div class="ptdot"></div>HOURLY CROWD PATTERN</div>
+          <span id="inv-hour-sub" style="font-family:var(--mono);font-size:9px;color:var(--t3);"></span>
+        </div>
+        <div class="panel-body-inner"><div style="height:165px;position:relative;"><canvas id="inv-ch-hour"></canvas></div></div>
+      </div>
+      <div class="panel" style="display:flex;flex-direction:column;">
+        <div class="panel-header"><div class="panel-title"><div class="ptdot" style="background:#ff4040;"></div>RISK SPLIT</div></div>
+        <div class="panel-body-inner" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+          <div style="width:105px;height:105px;position:relative;"><canvas id="inv-ch-dens-donut"></canvas></div>
+          <div id="inv-dens-legend" style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:6px;"></div>
+        </div>
+      </div>
+      <div class="panel" style="display:flex;flex-direction:column;">
+        <div class="panel-header"><div class="panel-title"><div class="ptdot" style="background:#4ab5ff;"></div>DWELL SPLIT</div></div>
+        <div class="panel-body-inner" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+          <div style="width:105px;height:105px;position:relative;"><canvas id="inv-ch-dwell"></canvas></div>
+          <div id="inv-dwell-legend" style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin-top:6px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:10px;">
+      <div class="panel-header">
+        <div class="panel-title"><div class="ptdot" style="background:#e82020;"></div>CROWD DENSITY TIMELINE <span style="font-family:var(--mono);font-size:8px;color:var(--t3);margin-left:5px;">⚑ red spikes = critical ≥85</span></div>
+      </div>
+      <div class="panel-body-inner"><div style="height:125px;position:relative;"><canvas id="inv-ch-timeline"></canvas></div></div>
+    </div>
+
+    <div class="g21">
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title"><div class="ptdot"></div>OPERATIONAL SUMMARY</div></div>
+        <div class="panel-body-inner"><div id="inv-summary"></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><div class="panel-title"><div class="ptdot" style="background:#f5c518;"></div>OFFICER INTELLIGENCE NOTES</div></div>
+        <div class="panel-body-inner"><div id="inv-insights"></div></div>
+      </div>
+    </div>
+
+    <!-- Presence log -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <div class="ptdot" style="background:#e82020;box-shadow:0 0 5px rgba(232,32,32,.5);"></div>
+          PRESENCE LOG
+          <span id="inv-table-count" style="font-family:var(--mono);font-size:9px;color:var(--t3);font-weight:400;margin-left:5px;"></span>
+        </div>
+        <button class="btn-ghost" style="font-size:9px;" onclick="exportCSV()">⬇ Export CSV</button>
+      </div>
+      <div class="tbl-wrap">
+        <table class="data-table">
+          <thead><tr>
+            <th>Check-in ID</th><th>User ID</th><th>Venue</th><th>Category</th>
+            <th>Timestamp</th><th>Risk Level</th><th>Density</th><th>Dwell</th>
+            <th>Day</th><th>Hour</th><th>Zone</th><th>Activity</th><th>Officer Action</th>
+          </tr></thead>
+          <tbody id="inv-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+</main>
+<script src="script.js"></script>
+</body>
+</html>
